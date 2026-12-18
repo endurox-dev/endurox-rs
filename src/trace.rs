@@ -73,7 +73,10 @@ impl AtmiCtx {
     }
 
     /// Start a named span with optional UBF attributes and return its handle.
-    /// `flags` selects `TPTRACE_F_ACTIVE` and/or `TPTRACE_F_NEW_ROOT`.
+    /// `flags` selects `TPTRACE_F_ACTIVE` and/or `TPTRACE_F_NEW_ROOT`, and optionally
+    /// `TPTRACE_F_KIND_SERVER` or `TPTRACE_F_KIND_CLIENT` (not both, `TPEINVAL`) to record the
+    /// span as the server or client side of a request received from or sent outside Enduro/X;
+    /// without a kind flag the span is internal.
     /// Active spans must end in reverse nesting order, in this same context.
     pub fn tptracespanbegin(
         &self,
@@ -145,6 +148,12 @@ impl AtmiCtx {
 
     /// Copy `key` and `value` into the scope and destinations selected by `TPCTXTAG_*` flags.
     /// NEXT tags persist until explicitly cleared; they are not consumed after one record.
+    /// With `TPCTXTAG_LONG` the value is the text of a decimal integer of a C long, which
+    /// observers such as the OpenTelemetry plugin export as a number; another value fails with
+    /// `TPEINVAL`. With `TPCTXTAG_FIELD` a JSON logfile writes the tag as a field under `key`
+    /// (e.g. the ECS field `http.request.method`) instead of `labels.KEY`, with `TPCTXTAG_LONG`
+    /// as a number. A key which the logfile writes itself (e.g. `trace.id`, `message`), a part or
+    /// continuation of such a key, or one starting with `endurox.` fails with `TPEINVAL`.
     pub fn tpcontexttagset(&self, key: &str, value: &str, flags: i64) -> AtmiResult<()> {
         let flags = c_long::try_from(flags)
             .map_err(|_| AtmiError::new(raw::TPEINVAL, "flags exceed native long"))?;
@@ -161,6 +170,7 @@ impl AtmiCtx {
     }
 
     /// Remove `key` from the scopes and destinations selected by `TPCTXTAG_*` flags.
+    /// `TPCTXTAG_LONG` and `TPCTXTAG_FIELD` are not accepted (`TPEINVAL`).
     pub fn tpcontexttagclear(&self, key: &str, flags: i64) -> AtmiResult<()> {
         let flags = c_long::try_from(flags)
             .map_err(|_| AtmiError::new(raw::TPEINVAL, "flags exceed native long"))?;
@@ -174,6 +184,7 @@ impl AtmiCtx {
     }
 
     /// Clear every tag in the scopes and destinations selected by `TPCTXTAG_*` flags.
+    /// `TPCTXTAG_LONG` and `TPCTXTAG_FIELD` are not accepted (`TPEINVAL`).
     pub fn tpcontexttagclearall(&self, flags: i64) -> AtmiResult<()> {
         let flags = c_long::try_from(flags)
             .map_err(|_| AtmiError::new(raw::TPEINVAL, "flags exceed native long"))?;

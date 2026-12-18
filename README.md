@@ -82,7 +82,20 @@ Other calls:
 
 `tptracespanbegin` returns a `TpTraceSpan`, valid only in the context which
 started it; pass it to `tptracespanend`. End active spans in reverse order.
-`TPCTXTAG_NEXT` persists until explicitly cleared. Native connection pointers
+`TPCTXTAG_NEXT` persists until explicitly cleared. `TPTRACE_F_KIND_SERVER`
+records a span as the server side of a request which the process received from
+outside Enduro/X (e.g. an HTTP request served by a gateway),
+`TPTRACE_F_KIND_CLIENT` as the client side of a request which it sends outside
+(e.g. an outgoing HTTP call); the two cannot be combined (`TPEINVAL`) and
+without a kind flag the span is internal. `tpcontexttagset` with
+`TPCTXTAG_LONG` takes the text of a decimal integer of a C long, which
+observers such as the OpenTelemetry plugin export as a number; another value
+fails with `TPEINVAL`. With `TPCTXTAG_FIELD` the JSON logfile writes the tag as
+a field under its own key (e.g. the ECS field `http.request.method`) instead of
+`labels.KEY`, with `TPCTXTAG_LONG` as a number. A key which the logfile writes
+itself (e.g. `trace.id`, `message`), a part or continuation of such a key, or
+one starting with `endurox.` fails with `TPEINVAL`. `tpcontexttagclear` and
+`tpcontexttagclearall` accept neither flag. Native connection pointers
 and reply descriptors are borrowed: do not free or close them.
 
 The new numbered integration suites are `09_buffer_utilities`, `10_trace`,

@@ -507,6 +507,18 @@ pub const TPCTXTAG_TRACE: i64 = raw::TPCTXTAG_TRACE as i64;
 /// Apply tags to both logs and traces; the default when no destination is selected.
 pub const TPCTXTAG_BOTH: i64 = raw::TPCTXTAG_BOTH as i64;
 
+/// Value type, `tpcontexttagset` only: the value is the text of a decimal integer of a C long;
+/// observers such as the OpenTelemetry plugin export the tag as a number. Another value is
+/// rejected with `TPEINVAL`.
+pub const TPCTXTAG_LONG: i64 = raw::TPCTXTAG_LONG as i64;
+
+/// JSON logfile, `tpcontexttagset` only: write the tag as a field of the record under its own
+/// key, for a key which is a field of the schema, e.g. the ECS field `http.request.method`,
+/// instead of as `labels.KEY`; with `TPCTXTAG_LONG` as a number. A key which the logfile writes
+/// itself (e.g. `trace.id`, `message`), a part or continuation of such a key, or a key starting
+/// with `endurox.` is rejected with `TPEINVAL`.
+pub const TPCTXTAG_FIELD: i64 = raw::TPCTXTAG_FIELD as i64;
+
 /// Make the span current in its Enduro/X context: later ATMI calls, log records and child
 /// spans use its IDs and tracestate until it ends. Active spans must be ended in LIFO order.
 /// Without the flag the span is created as a child of the current context but does not become
@@ -516,6 +528,15 @@ pub const TPTRACE_F_ACTIVE: i64 = raw::TPTRACE_F_ACTIVE as i64;
 /// Ignore the current context and start a new trace: new trace ID, root sampling decision by
 /// the provider, no inherited tracestate.
 pub const TPTRACE_F_NEW_ROOT: i64 = raw::TPTRACE_F_NEW_ROOT as i64;
+
+/// Record the span as the server side of a request which the process received from outside
+/// Enduro/X, e.g. an HTTP request served by a gateway. Without a kind flag the span is internal.
+/// Not combined with `TPTRACE_F_KIND_CLIENT` (`TPEINVAL`).
+pub const TPTRACE_F_KIND_SERVER: i64 = raw::TPTRACE_F_KIND_SERVER as i64;
+
+/// Record the span as the client side of a request which the process sends outside Enduro/X,
+/// e.g. an outgoing HTTP call. Not combined with `TPTRACE_F_KIND_SERVER` (`TPEINVAL`).
+pub const TPTRACE_F_KIND_CLIENT: i64 = raw::TPTRACE_F_KIND_CLIENT as i64;
 
 /// Span status not set.
 pub const TPTRACE_STATUS_UNSET: i32 = raw::TPTRACE_STATUS_UNSET as i32;

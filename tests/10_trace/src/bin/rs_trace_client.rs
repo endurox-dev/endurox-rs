@@ -53,6 +53,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .code,
             TPEINVAL
         );
+        let server = ctx.tptracespanbegin("http-in", None, TPTRACE_F_KIND_SERVER)?;
+        let client = ctx.tptracespanbegin("http-out", None, TPTRACE_F_KIND_CLIENT)?;
+        assert_eq!(
+            ctx.tptracespanbegin("both", None, TPTRACE_F_KIND_SERVER | TPTRACE_F_KIND_CLIENT)
+                .unwrap_err()
+                .code,
+            TPEINVAL
+        );
+        ctx.tptracespanend(client, TPTRACE_STATUS_OK, None, 0)?;
+        ctx.tptracespanend(server, TPTRACE_STATUS_OK, None, 0)?;
+        let long_tag = TPCTXTAG_THREAD | TPCTXTAG_TRACE | TPCTXTAG_LONG;
+        ctx.tpcontexttagset("status", "200", long_tag)?;
+        assert_eq!(
+            ctx.tpcontexttagset("status", "two", long_tag)
+                .unwrap_err()
+                .code,
+            TPEINVAL
+        );
+        let field_tag = TPCTXTAG_THREAD | TPCTXTAG_LOG | TPCTXTAG_FIELD;
+        ctx.tpcontexttagset("http.request.method", "GET", field_tag)?;
+        assert_eq!(
+            ctx.tpcontexttagset("trace.id", "x", field_tag)
+                .unwrap_err()
+                .code,
+            TPEINVAL
+        );
+        ctx.tpcontexttagclearall(TPCTXTAG_THREAD | TPCTXTAG_BOTH)?;
         ctx.tpcontexttagclear("next", TPCTXTAG_NEXT | TPCTXTAG_TRACE)?;
         ctx.tpcontexttagclearall(TPCTXTAG_PROCESS | TPCTXTAG_BOTH)?;
         ctx.tptracecontextset("", 0)?;
