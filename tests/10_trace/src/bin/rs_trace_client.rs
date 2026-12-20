@@ -23,7 +23,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ctx.tptracecontextset(parent, 0)?;
         assert_eq!(ctx.tptracecontextget(0)?, parent);
         ctx.tpcontexttagset("process", "rust", TPCTXTAG_PROCESS | TPCTXTAG_BOTH)?;
-        ctx.tpcontexttagset("next", "kept", TPCTXTAG_NEXT | TPCTXTAG_TRACE)?;
+        ctx.tpcontexttagset("request", "kept", TPCTXTAG_REQ | TPCTXTAG_TRACE)?;
         let span = ctx.tptracespanbegin("client-work", None, TPTRACE_F_ACTIVE)?;
         ctx.tptracestateset("rs=client", 0)?;
         let active = ctx.tptracecontextget(0)?;
@@ -63,6 +63,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
         ctx.tptracespanend(client, TPTRACE_STATUS_OK, None, 0)?;
         ctx.tptracespanend(server, TPTRACE_STATUS_OK, None, 0)?;
+        for kind in [TPTRACE_F_KIND_PRODUCER, TPTRACE_F_KIND_CONSUMER] {
+            let message = ctx.tptracespanbegin("message", None, TPTRACE_F_ACTIVE | kind)?;
+            ctx.tptracespanend(message, TPTRACE_STATUS_OK, None, 0)?;
+            assert_eq!(ctx.tptracecontextget(0)?, parent);
+        }
+        assert_eq!(
+            ctx.tptracespanbegin(
+                "mixed-message",
+                None,
+                TPTRACE_F_KIND_PRODUCER | TPTRACE_F_KIND_CONSUMER,
+            )
+            .unwrap_err()
+            .code,
+            TPEINVAL
+        );
         let long_tag = TPCTXTAG_THREAD | TPCTXTAG_TRACE | TPCTXTAG_LONG;
         ctx.tpcontexttagset("status", "200", long_tag)?;
         assert_eq!(
@@ -80,7 +95,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             TPEINVAL
         );
         ctx.tpcontexttagclearall(TPCTXTAG_THREAD | TPCTXTAG_BOTH)?;
-        ctx.tpcontexttagclear("next", TPCTXTAG_NEXT | TPCTXTAG_TRACE)?;
+        ctx.tpcontexttagclear("request", TPCTXTAG_REQ | TPCTXTAG_TRACE)?;
         ctx.tpcontexttagclearall(TPCTXTAG_PROCESS | TPCTXTAG_BOTH)?;
         ctx.tptracecontextset("", 0)?;
         assert!(ctx.tptracecontextget(0)?.is_empty());

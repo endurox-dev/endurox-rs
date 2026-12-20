@@ -492,11 +492,11 @@ pub const TPSAGALRA: i64 = raw::TPSAGALRA as i64;
 /// Process-wide tags with the lowest precedence across all contexts.
 pub const TPCTXTAG_PROCESS: i64 = raw::TPCTXTAG_PROCESS as i64;
 
-/// Context-local tags; trace changes update active spans.
+/// Tags of this Enduro/X context, overriding process tags.
 pub const TPCTXTAG_THREAD: i64 = raw::TPCTXTAG_THREAD as i64;
 
-/// Context-local tags with highest precedence, retained until explicitly cleared.
-pub const TPCTXTAG_NEXT: i64 = raw::TPCTXTAG_NEXT as i64;
+/// Request tags in this context. They override thread and process tags until explicitly cleared.
+pub const TPCTXTAG_REQ: i64 = raw::TPCTXTAG_REQ as i64;
 
 /// Destination: log records.
 pub const TPCTXTAG_LOG: i64 = raw::TPCTXTAG_LOG as i64;
@@ -529,14 +529,17 @@ pub const TPTRACE_F_ACTIVE: i64 = raw::TPTRACE_F_ACTIVE as i64;
 /// the provider, no inherited tracestate.
 pub const TPTRACE_F_NEW_ROOT: i64 = raw::TPTRACE_F_NEW_ROOT as i64;
 
-/// Record the span as the server side of a request which the process received from outside
-/// Enduro/X, e.g. an HTTP request served by a gateway. Without a kind flag the span is internal.
-/// Not combined with `TPTRACE_F_KIND_CLIENT` (`TPEINVAL`).
+/// Handle an incoming request. Select at most one span kind.
 pub const TPTRACE_F_KIND_SERVER: i64 = raw::TPTRACE_F_KIND_SERVER as i64;
 
-/// Record the span as the client side of a request which the process sends outside Enduro/X,
-/// e.g. an outgoing HTTP call. Not combined with `TPTRACE_F_KIND_SERVER` (`TPEINVAL`).
+/// Make an outgoing request. Select at most one span kind.
 pub const TPTRACE_F_KIND_CLIENT: i64 = raw::TPTRACE_F_KIND_CLIENT as i64;
+
+/// Initiate deferred work, for example publish a message.
+pub const TPTRACE_F_KIND_PRODUCER: i64 = raw::TPTRACE_F_KIND_PRODUCER as i64;
+
+/// Process deferred work, for example handle a delivered message.
+pub const TPTRACE_F_KIND_CONSUMER: i64 = raw::TPTRACE_F_KIND_CONSUMER as i64;
 
 /// Span status not set.
 pub const TPTRACE_STATUS_UNSET: i32 = raw::TPTRACE_STATUS_UNSET as i32;

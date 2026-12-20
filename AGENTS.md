@@ -494,7 +494,7 @@ errors in separate processes and reports skipped language coverage explicitly.
   coordinator's payload. Global XIDs, branch strings and `TpTranId` differ.
 - `trace.rs` exposes native context/span/tag APIs in both context modes. Span
   tokens belong to their originating context; active spans end in reverse order.
-  NEXT tags persist until cleared. Queue traceparent is output-only.
+  REQ tags persist until cleared. Queue traceparent is output-only.
 - `tpexport` uses `tpexport2` and releases its output with
   `exjson_free_serialized_string`. Capture errors before cleanup; lengths include
   the terminator. `tpbufcmp` returns valid -1 ordering; only -2 indicates failure.

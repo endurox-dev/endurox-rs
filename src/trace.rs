@@ -73,10 +73,11 @@ impl AtmiCtx {
     }
 
     /// Start a named span with optional UBF attributes and return its handle.
-    /// `flags` selects `TPTRACE_F_ACTIVE` and/or `TPTRACE_F_NEW_ROOT`, and optionally
-    /// `TPTRACE_F_KIND_SERVER` or `TPTRACE_F_KIND_CLIENT` (not both, `TPEINVAL`) to record the
-    /// span as the server or client side of a request received from or sent outside Enduro/X;
-    /// without a kind flag the span is internal.
+    /// Combine `TPTRACE_F_ACTIVE` and/or `TPTRACE_F_NEW_ROOT` with at most one kind.
+    /// `TPTRACE_F_KIND_SERVER` handles incoming requests, `TPTRACE_F_KIND_CLIENT` makes
+    /// outgoing requests, `TPTRACE_F_KIND_PRODUCER` initiates deferred work and
+    /// `TPTRACE_F_KIND_CONSUMER` processes it. The default is internal.
+    /// Combining kinds returns `TPEINVAL`.
     /// Active spans must end in reverse nesting order, in this same context.
     pub fn tptracespanbegin(
         &self,
@@ -147,7 +148,8 @@ impl AtmiCtx {
     }
 
     /// Copy `key` and `value` into the scope and destinations selected by `TPCTXTAG_*` flags.
-    /// NEXT tags persist until explicitly cleared; they are not consumed after one record.
+    /// A trace tag updates only the current span. New spans read the stored tags.
+    /// Clearing tags preserves recorded attributes. Clear `TPCTXTAG_REQ` after each request.
     /// With `TPCTXTAG_LONG` the value is the text of a decimal integer of a C long, which
     /// observers such as the OpenTelemetry plugin export as a number; another value fails with
     /// `TPEINVAL`. With `TPCTXTAG_FIELD` a JSON logfile writes the tag as a field under `key`

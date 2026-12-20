@@ -82,12 +82,18 @@ Other calls:
 
 `tptracespanbegin` returns a `TpTraceSpan`, valid only in the context which
 started it; pass it to `tptracespanend`. End active spans in reverse order.
-`TPCTXTAG_NEXT` persists until explicitly cleared. `TPTRACE_F_KIND_SERVER`
-records a span as the server side of a request which the process received from
-outside Enduro/X (e.g. an HTTP request served by a gateway),
-`TPTRACE_F_KIND_CLIENT` as the client side of a request which it sends outside
-(e.g. an outgoing HTTP call); the two cannot be combined (`TPEINVAL`) and
-without a kind flag the span is internal. `tpcontexttagset` with
+Manual spans default to internal. Use `TPTRACE_F_KIND_SERVER` for incoming
+requests and `TPTRACE_F_KIND_CLIENT` for outgoing requests. For deferred work
+use `TPTRACE_F_KIND_PRODUCER` to initiate it and `TPTRACE_F_KIND_CONSUMER` to
+process it. Combining kinds returns `TPEINVAL`.
+
+Request tags (`TPCTXTAG_REQ`) override thread tags, which override process
+tags. A trace tag set in any scope updates only the current span. New spans
+and logs read the stored tags for their destination. Clearing tags preserves
+recorded attributes. Call `ctx.tpcontexttagclearall(TPCTXTAG_REQ)?` after
+each request, independently of closing a request logfile.
+
+`tpcontexttagset` with
 `TPCTXTAG_LONG` takes the text of a decimal integer of a C long, which
 observers such as the OpenTelemetry plugin export as a number; another value
 fails with `TPEINVAL`. With `TPCTXTAG_FIELD` the JSON logfile writes the tag as
